@@ -28,7 +28,7 @@ public struct GemMixContext
     [FieldOffset(0x3A0)]
     public SkillEntries SkillEntry;
 
-    [FieldOffset(0x554)]
+    [FieldOffset(0x4C4)]
     public int SelectedIndex;
 }
 

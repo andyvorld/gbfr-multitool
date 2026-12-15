@@ -132,11 +132,26 @@ public unsafe static class GemMixingHooks
     public static void SigilSort(IntPtr bufferStart, IntPtr bufferEnd, ulong bufferSize)
     {
         if (GemMixContext is null)
+        {
+            Logger.Error("GemMixContext is null");
             return;
+        }
 
-        // Something went wrong hooked function is meant to be given a size ~4 array
-        if (bufferEnd - bufferStart < 16 || bufferSize < 4)
+        // Something went wrong hooked function is meant to be given
+        // array start pointer
+        // array end point
+        // array size -- (??) Not sure why 2
+        if ((ulong)(bufferEnd - bufferStart) != bufferSize * sizeof(uint))
+        {
+            Logger.Error("SigilSort arguments are unexpected");
             return;
+        }
+
+        if (bufferSize < 2)
+        {
+            Logger.Error("Got less than 2 elements to sigil sort");
+            return;
+        }
 
         Span<uint> arr = new((void*)bufferStart, (int)bufferSize);
 
