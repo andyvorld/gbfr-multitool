@@ -214,10 +214,10 @@ public class GemConfig
     public bool AllowSigilSelection { get; set; } = false;
 
     [DisplayName("💉 Predict sigil synth result")]
-    [Description("[Code injection] BROKEN - Allow prediction of sigil synth result, preview snaps to predicted sigil result")]
+    [Description("[Code injection] Allow prediction of sigil synth result, preview snaps to predicted sigil result")]
     [DefaultValue(false)]
     [Display(Order = 6)]
-    public bool AllowSigilPrediction => false;
+    public bool AllowSigilPrediction { get; set; } = false;
 }
 
 [DisplayName("Weapon Crafting")]

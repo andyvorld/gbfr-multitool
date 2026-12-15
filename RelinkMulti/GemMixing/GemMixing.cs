@@ -220,8 +220,12 @@ public unsafe static class GemMixingHooks
 
             addScan("GlobalStatePat", addr =>
             {
-                ppGlobalState = (GlobalContext**)GetPtrFromMov(addr + 0x26);
-                ppSelectionContext = (SelectionContext**)GetPtrFromMov(addr + 0x2d);
+                ppGlobalState = (GlobalContext**)GetPtrFromMov(addr + 5);
+            });
+
+            addScan("SelectionContextPat", addr =>
+            {
+                ppSelectionContext = (SelectionContext**)GetPtrFromMov(addr + 8);
             });
         }
     }
