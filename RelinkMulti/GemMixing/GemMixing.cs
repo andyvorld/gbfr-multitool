@@ -8,6 +8,8 @@ using Reloaded.Hooks.Definitions.Enums;
 using Reloaded.Memory.Interfaces;
 using RelinkMulti.Configuration;
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Sockets;
+using System.Collections;
 
 namespace RelinkMulti.GemMixing;
 
@@ -44,6 +46,10 @@ public unsafe static class GemMixingHooks
             nint _ptr = (nint)(void*)&context;
             for (int i = 0; i < target; i++)
                 IncrementSelectionFn?.Invoke(_ptr);
+        }
+        else
+        {
+            Logger.Error("Failed to predict");
         }
     }
 
@@ -106,10 +112,33 @@ public unsafe static class GemMixingHooks
         // Roll level
         rngState = xorshift32(rngState);
 
-        var traits = new List<uint> { sigil1, sigil2 }.SelectMany(sigil =>
+        var traits = new List<uint> { sigil1, sigil2 }
+        .Select(sigil =>
         {
             var entry = (GemInventoryEntry*)inventoryMap[sigil];
-            return new List<uint> { entry->Skill1Hash, entry->Skill2Hash };
+            return (Skill1: entry->Skill1Hash, Skill2: entry->Skill2Hash);
+        })
+        .Select(s =>
+        {
+            if (s.Skill2 < s.Skill1)
+                return (Skill1: s.Skill2, Skill2: s.Skill1);
+            return s;
+        })
+        .Order(Comparer<(uint Skill1, uint Skill2)>.Create((a, b) =>
+        {
+            if (a.Skill1 != b.Skill1)
+                return Comparer<uint>.Default.Compare(a.Skill1, b.Skill1);
+
+            return Comparer<uint>.Default.Compare(a.Skill2, b.Skill2);
+        }))
+        .Select(s =>
+        {
+            rngState = xorshift32(rngState);
+            return (rngState & 1) switch
+            {
+                0 => s.Skill1,
+                _ => s.Skill2
+            };
         }).Order().ToArray();
 
         for (int i = 0; i < traits.Length; i++)

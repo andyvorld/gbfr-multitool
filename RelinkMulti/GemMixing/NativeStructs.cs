@@ -59,7 +59,7 @@ public struct GemEntry
 }
 
 [StructLayout(LayoutKind.Explicit)]
-public unsafe struct SelectionContext
+public struct SelectionContext
 {
     [FieldOffset(0x7B4)]
     public uint Sigil1;
@@ -88,5 +88,5 @@ public struct GlobalContext
 public unsafe struct RngContext
 {
     [FieldOffset(0x00)]
-    public fixed uint States[83];
+    public fixed uint States[0x83];
 }
