@@ -1,74 +1,62 @@
+using System.Collections;
 using System.Runtime.InteropServices;
 
 namespace RelinkMulti.GemMixing;
 
-[StructLayout(LayoutKind.Explicit)]
-public struct UnorderedMap
-{
-    [FieldOffset(0x00)]
-    public nint Head;
-
-    [FieldOffset(0x08)]
-    public uint Count;
-}
-
 public static class MapInterop
 {
-    [StructLayout(LayoutKind.Explicit)]
-    private unsafe struct Node32
+    [StructLayout(LayoutKind.Sequential)]
+    public unsafe struct UnorderedMap<T> where T : unmanaged
     {
-        [FieldOffset(0)]
-        public Node32* Next;
+        public Node<T>* Head;
+        public uint Count;
+    }
 
-        [FieldOffset(0x10)]
-        public uint Key;
-
-        [FieldOffset(0x18)]
+    [StructLayout(LayoutKind.Sequential)]
+    public unsafe struct Node<T> where T : unmanaged
+    {
+        public Node<T>* Next;
+        public Node<T>* Prev;
+        public T Key;
         public IntPtr Val;
     }
 
-    [StructLayout(LayoutKind.Explicit)]
-    private unsafe struct Node64
+    private class WrappedDict<T>(UnorderedMap<T> map) : IEnumerable<KeyValuePair<T, IntPtr>> where T : unmanaged
     {
-        [FieldOffset(0)]
-        public Node64* Next;
-
-        [FieldOffset(0x10)]
-        public ulong Key;
-
-        [FieldOffset(0x18)]
-        public IntPtr Val;
-    }
-
-    public static unsafe Dictionary<uint, IntPtr> CreateDictionaryUInt32(in UnorderedMap unorderedMap)
-    {
-        var nodePtr = (Node32*)unorderedMap.Head;
-
-        Dictionary<uint, IntPtr> dict = [];
-        var count = 0;
-        while (count < unorderedMap.Count)
+        private unsafe class Enumerator(UnorderedMap<T> map) : IEnumerator<KeyValuePair<T, nint>>
         {
-            nodePtr = nodePtr->Next;
-            dict[nodePtr->Key] = nodePtr->Val;
-            count++;
+            private UnorderedMap<T> _map = map;
+            private int _count = 0;
+
+            private Node<T>* _current = map.Head;
+            public KeyValuePair<T, nint> Current => new(_current->Key, _current->Val);
+
+            object IEnumerator.Current => Current;
+
+            public void Dispose() { }
+
+            public bool MoveNext()
+            {
+                _current = _current->Next;
+                _count++;
+
+                return _count <= _map.Count;
+            }
+
+            public void Reset()
+            {
+                _count = 0;
+                _current = _map.Head;
+            }
         }
 
-        return dict;
+        public IEnumerator<KeyValuePair<T, nint>> GetEnumerator()
+            => new Enumerator(map);
+
+        IEnumerator IEnumerable.GetEnumerator()
+             => GetEnumerator();
     }
 
-    public static unsafe Dictionary<ulong, IntPtr> CreateDictionaryUInt64(in UnorderedMap unorderedMap)
-    {
-        var nodePtr = (Node64*)unorderedMap.Head;
-
-        Dictionary<ulong, IntPtr> dict = [];
-        var count = 0;
-        while (count < unorderedMap.Count)
-        {
-            nodePtr = nodePtr->Next;
-            dict[nodePtr->Key] = nodePtr->Val;
-            count++;
-        }
-
-        return dict;
-    }
+    public static IEnumerable<KeyValuePair<T, IntPtr>> CreateDictionary<T>(in UnorderedMap<T> unorderedMap) where T : unmanaged
+        => new WrappedDict<T>(unorderedMap);
 }

@@ -8,10 +8,32 @@ using Reloaded.Hooks.Definitions.Enums;
 using Reloaded.Memory.Interfaces;
 using RelinkMulti.Configuration;
 using System.Diagnostics.CodeAnalysis;
-using System.Net.Sockets;
-using System.Collections;
 
 namespace RelinkMulti.GemMixing;
+
+file static class IEnumerableExtensions
+{
+    extension<TKey, TVal>(IEnumerable<KeyValuePair<TKey, TVal>> seq) where TKey : IEquatable<TKey> where TVal : struct
+    {
+        public TVal this[TKey indexer]
+            => seq.First(x => x.Key.Equals(indexer)).Value;
+
+        public bool TryGetValue(TKey indexer, out TVal val)
+        {
+            foreach (var el in seq)
+            {
+                if (el.Key.Equals(indexer))
+                {
+                    val = el.Value;
+                    return true;
+                }
+            }
+
+            val = default;
+            return false;
+        }
+    }
+}
 
 public unsafe static class GemMixingHooks
 {
@@ -66,9 +88,9 @@ public unsafe static class GemMixingHooks
         var sigil1 = (*ppSelectionContext)->Sigil1;
         var sigil2 = (*ppSelectionContext)->Sigil2;
 
-        var itemMap = MapInterop.CreateDictionaryUInt32(in (*ppGlobalState)->ItemMap);
-        var inventoryMap = MapInterop.CreateDictionaryUInt32(in (*ppGlobalState)->InventoryMap);
-        var pairCountMap = MapInterop.CreateDictionaryUInt64(in (*ppGlobalState)->PairCountMap);
+        var itemMap = MapInterop.CreateDictionary(in (*ppGlobalState)->ItemMap);
+        var inventoryMap = MapInterop.CreateDictionary(in (*ppGlobalState)->InventoryMap);
+        var pairCountMap = MapInterop.CreateDictionary(in (*ppGlobalState)->PairCountMap);
 
         (ulong traitSum, uint val) partialSum(uint sigil)
         {
