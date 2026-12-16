@@ -72,16 +72,16 @@ public struct SelectionContext
 public struct GlobalContext
 {
     [FieldOffset(0x08)]
-    public UnorderedMap ItemMap;
+    public MapInterop.UnorderedMap<UInt32> ItemMap;
 
     [FieldOffset(0x2D8)]
     public uint Unk;
 
     [FieldOffset(0x2E8)]
-    public UnorderedMap PairCountMap;
+    public MapInterop.UnorderedMap<UInt64> PairCountMap;
 
     [FieldOffset(0x37F88)]
-    public UnorderedMap InventoryMap;
+    public MapInterop.UnorderedMap<UInt32> InventoryMap;
 }
 
 [StructLayout(LayoutKind.Explicit)]
